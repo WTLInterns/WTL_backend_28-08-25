@@ -36,7 +36,7 @@ public class ContactService {
         "<head>" +
         "  <meta charset=\"utf-8\">" +
         "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">" +
-        "  <title>New Customer Enquiry</title>" +
+        "  <title>New Customer Contact on WTL Website</title>" +
         "</head>" +
         "<body style=\"margin:0;padding:20px;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,sans-serif;\">" +
         "  <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"center\" width=\"100%\" " +
