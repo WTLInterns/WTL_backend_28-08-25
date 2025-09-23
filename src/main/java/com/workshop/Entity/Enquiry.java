@@ -17,6 +17,14 @@ public class Enquiry {
     private String email;
 
     private String contact;
+    private String companyName;
+
+    public String getCompanyName() {
+        return companyName;
+    }
+    public void setCompanyName(String companyName) {
+        this.companyName = companyName;
+    }
 
     private String serviceName;
     private String timeStamp;
@@ -32,6 +40,8 @@ public class Enquiry {
     public void setName(String name) {
         this.name = name;
     }
+ 
+    
     public String getEmail() {
         return email;
     }
@@ -44,6 +54,7 @@ public class Enquiry {
     public void setContact(String contact) {
         this.contact = contact;
     }
+     
     public String getServiceName() {
         return serviceName;
     }
@@ -58,13 +69,14 @@ public class Enquiry {
     }
 
 
-    public Enquiry(int id, String name, String email, String contact, String serviceName, String timeStamp) {
+    public Enquiry(int id, String name, String email, String contact, String serviceName, String timeStamp,String companyName) {
         this.id = id;
         this.name = name;
         this.email = email;
         this.contact = contact;
         this.serviceName = serviceName;
         this.timeStamp = timeStamp;
+        this.companyName=companyName;
     }
 
     public Enquiry() {

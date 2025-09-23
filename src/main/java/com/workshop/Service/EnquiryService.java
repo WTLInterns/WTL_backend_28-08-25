@@ -67,6 +67,10 @@ enquiry.setTimeStamp(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyy
         "            <td style=\"padding:8px 0;width:140px;color:#374151;\">Service</td>" +
         "            <td style=\"padding:8px 0;\">" + safe(saved.getServiceName()) + "</td>" +
         "          </tr>" +
+         "          <tr>" +
+        "            <td style=\"padding:8px 0;width:140px;color:#374151;\">CompanyName</td>" +
+        "            <td style=\"padding:8px 0;\">" + safe(saved.getCompanyName()) + "</td>" +
+        "          </tr>" +
         "          <tr>" +
         "            <td style=\"padding:8px 0;width:140px;color:#374151;\">Timestamp</td>" +
         "            <td style=\"padding:8px 0;\">" + safe(saved.getTimeStamp()) + "</td>" +
