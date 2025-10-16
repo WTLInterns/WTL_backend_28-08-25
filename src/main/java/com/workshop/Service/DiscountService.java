@@ -1,6 +1,7 @@
 package com.workshop.Service;
 
 import java.util.List;
+import java.time.LocalDate;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -31,10 +32,25 @@ public class DiscountService {
         existing.setCouponCode(discount.getCouponCode());
         existing.setPriceDiscount(discount.getPriceDiscount());
         existing.setIsEnabled(discount.getIsEnabled());
+        existing.setExpiryDate(discount.getExpiryDate());
         return this.discoutRepo.save(existing);
     }
 
     public void deleteCouponCode(int id){
         this.discoutRepo.deleteById(id);
+    }
+
+    public Discount findByCouponCode(String code){
+        return this.discoutRepo.findByCouponCode(code);
+    }
+
+    public Discount findEnabledByCouponCode(String code){
+        return this.discoutRepo.findByCouponCodeAndIsEnabled(code, "true");
+    }
+
+    public boolean isExpired(Discount d) {
+        if (d == null) return true;
+        LocalDate exp = d.getExpiryDate();
+        return exp != null && exp.isBefore(LocalDate.now());
     }
 }

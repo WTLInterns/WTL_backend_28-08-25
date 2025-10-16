@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,6 +48,18 @@ public class DiscountController {
     @DeleteMapping("/delete/{id}")
     public void deleteCouponCode(@PathVariable int id){
         this.discountService.deleteCouponCode(id);
+    }
+
+    @GetMapping("/validate")
+    public ResponseEntity<Discount> validateCoupon(@RequestParam("code") String code){
+        Discount d = this.discountService.findEnabledByCouponCode(code);
+        if(d == null){
+            return ResponseEntity.notFound().build();
+        }
+        if (this.discountService.isExpired(d)) {
+            return ResponseEntity.status(410).build();
+        }
+        return ResponseEntity.ok(d);
     }
     
 

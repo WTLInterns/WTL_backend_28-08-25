@@ -8,5 +8,6 @@ import com.workshop.Entity.Discount;
 
 @Repository
 public interface DiscoutRepo extends JpaRepository<Discount,Integer>{
-    
+    Discount findByCouponCode(String couponCode);
+    Discount findByCouponCodeAndIsEnabled(String couponCode, String isEnabled);
 }
