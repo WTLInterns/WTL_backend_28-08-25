@@ -27,7 +27,7 @@ COPY AND PASTE THIS INTO application.properties:
 spring.security.oauth2.client.registration.google.client-id=365994825852-4vulntbu51u5sf4gbo8kkheus2rkbthh.apps.googleusercontent.com
 spring.security.oauth2.client.registration.google.client-secret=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
 spring.security.oauth2.client.registration.google.scope=profile,email
-spring.security.oauth2.client.registration.google.redirect-uri=http://localhost:8085/login/oauth2/code/google
+spring.security.oauth2.client.registration.google.redirect-uri=https://api.worldtriplink.com/login/oauth2/code/google
 
 # OAuth2 Provider Configuration
 spring.security.oauth2.client.provider.google.authorization-uri=https://accounts.google.com/o/oauth2/auth
@@ -36,7 +36,7 @@ spring.security.oauth2.client.provider.google.user-info-uri=https://www.googleap
 spring.security.oauth2.client.provider.google.user-name-attribute=sub
 
 # Frontend URL
-app.frontend.url=http://localhost:3000
+app.frontend.url=https://worldtriplink.com
 
 ===============================================================================
 
@@ -60,7 +60,7 @@ TO TEST GOOGLE SIGN-IN:
 1. Add the configuration above to application.properties
 2. Restart the backend
 3. Start the frontend (npm run dev)
-4. Go to http://localhost:3000/login
+4. Go to https://worldtriplink.com/login
 5. Click "Sign in with Google"
 6. Complete Google authentication
 7. You should be redirected back and logged in

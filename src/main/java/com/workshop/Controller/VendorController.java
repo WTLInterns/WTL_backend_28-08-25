@@ -31,7 +31,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/vendors")
-// @CrossOrigin(origins = "http://localhost:3000") // ✅ Allow frontend access
+// @CrossOrigin(origins = "https://worldtriplink.com") // ✅ Allow frontend access
 public class VendorController {
 
     // private static final String UPLOAD_DIR = System.getProperty("user.dir") +

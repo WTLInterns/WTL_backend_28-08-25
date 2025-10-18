@@ -18,9 +18,9 @@ public class SitemapService {
     public List<String> getAllUrls() {
         List<City> cities = cityRepo.findAll();
         List<String> urls = new ArrayList<>();
-        urls.add("http://localhost:8085/");
+        urls.add("https://api.worldtriplink.com/");
         for (City city : cities) {
-            urls.add("http://localhost:8085/city/" + city.getCity());
+            urls.add("https://api.worldtriplink.com/city/" + city.getCity());
         }
         return urls;
     }

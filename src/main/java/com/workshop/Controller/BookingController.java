@@ -68,7 +68,7 @@ import com.workshop.Service.UserDetailServiceImpl;
 import com.workshop.Service.TripRateService;
 
 @Controller
-@CrossOrigin(origins = "http://localhost:3001,http://localhost:3000,http://localhost:8085")
+@CrossOrigin(origins = "http://localhost:3001,https://worldtriplink.com,https://api.worldtriplink.com")
 public class BookingController {
 	@Autowired
 	BookingService ser;

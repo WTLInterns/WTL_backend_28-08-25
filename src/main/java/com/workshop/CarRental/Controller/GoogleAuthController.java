@@ -36,7 +36,7 @@ public class GoogleAuthController {
     @Value("${spring.security.oauth2.client.registration.google.client-id:}")
     private String clientId;
 
-    @Value("${app.frontend.url:http://localhost:3000}")
+    @Value("${app.frontend.url:https://worldtriplink.com}")
     private String frontendUrl;
 
     /**
@@ -59,7 +59,7 @@ public class GoogleAuthController {
         
         String googleAuthUrl = "https://accounts.google.com/o/oauth2/v2/auth?" +
                 "client_id=" + clientId +
-                "&redirect_uri=http://localhost:8085/login/oauth2/code/google" +
+                "&redirect_uri=https://api.worldtriplink.com/login/oauth2/code/google" +
                 "&response_type=code" +
                 "&scope=openid%20email%20profile" +
                 "&access_type=offline" +
@@ -171,7 +171,7 @@ public class GoogleAuthController {
     public ResponseEntity<?> getGoogleConfig() {
         Map<String, String> config = new HashMap<>();
         config.put("clientId", clientId);
-        config.put("redirectUri", "http://localhost:8085/auth/google/callback");
+        config.put("redirectUri", "https://api.worldtriplink.com/auth/google/callback");
         return ResponseEntity.ok(config);
     }
 }
