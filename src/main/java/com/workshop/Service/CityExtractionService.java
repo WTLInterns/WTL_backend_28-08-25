@@ -27,7 +27,7 @@ public class CityExtractionService {
     @Autowired
     private StatesService statesService;
 
-    private static final String API_KEY = "AIzaSyAKjmBSUJ3XR8uD10vG2ptzqLJAZnOlzqI";
+    private static final String API_KEY = "AIzaSyDuZC6kFobB0pnp-k3VcxQIjvb0EhgfnVI";
 
     public String findNearestSubcity(String address) {
         return findNearestSubcity(address, API_KEY);

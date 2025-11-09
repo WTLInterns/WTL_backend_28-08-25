@@ -32,7 +32,7 @@ public class TripService {
 	@Autowired
 	private OnewayTripRepo repo;
 
-	private String apiKey = "AIzaSyAKjmBSUJ3XR8uD10vG2ptzqLJAZnOlzqI";
+	private String apiKey = "AIzaSyDuZC6kFobB0pnp-k3VcxQIjvb0EhgfnVI";
 
 	@Autowired
 	RoundTripRepo roundrepo;

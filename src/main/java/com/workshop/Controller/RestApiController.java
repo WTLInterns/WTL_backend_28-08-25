@@ -51,7 +51,7 @@ public class RestApiController {
 	@Autowired
 	WebsiteRegisterService webService;
 
-	private final String apiKey = "AIzaSyAKjmBSUJ3XR8uD10vG2ptzqLJAZnOlzqI";
+	private final String apiKey = "AIzaSyDuZC6kFobB0pnp-k3VcxQIjvb0EhgfnVI";
 
 	@GetMapping("/test")
 	public String test() {

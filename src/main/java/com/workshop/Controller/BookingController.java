@@ -97,7 +97,7 @@ public class BookingController {
 	@Autowired
 	UserDetailServiceImpl userService;
 
-	private final String apiKey = "AIzaSyAKjmBSUJ3XR8uD10vG2ptzqLJAZnOlzqI"; // Replace with your Google API key
+	private final String apiKey = "AIzaSyDuZC6kFobB0pnp-k3VcxQIjvb0EhgfnVI"; // Replace with your Google API key
 
 	// @PostMapping("/book")
 	// public ResponseEntity<String> book(@RequestBody Booking booking){
