@@ -97,7 +97,7 @@ public class BookingController {
 	@Autowired
 	UserDetailServiceImpl userService;
 
-	private final String apiKey = "AIzaSyAKjmBSUJ3XR8uD10vG2ptzqLJAZnOlzqI"; // Replace with your Google API key
+	private final String apiKey = "AIzaSyDuZC6kFobB0pnp-k3VcxQIjvb0EhgfnVI"; // Replace with your Google API key
 
 	// @PostMapping("/book")
 	// public ResponseEntity<String> book(@RequestBody Booking booking){
@@ -532,7 +532,8 @@ public class BookingController {
 				"<p>Thank you for choosing us!</p>" +
 				"<p><strong>Terms and Conditions:</strong></p>" +
 				"<ul>" +
-				"<li>Toll charges, parking fees, and other taxes are not included and will be charged as applicable.</li>" +
+				"<li>Toll charges, parking fees, and other taxes are not included and will be charged as applicable.</li>"
+				+
 				"<li>Prices may be extended in case of route changes, additional stops, or waiting time.</li>" +
 				"<li>Please refer to our website or contact support for detailed terms and conditions.</li>" +
 				"</ul>";

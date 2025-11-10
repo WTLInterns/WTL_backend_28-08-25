@@ -82,7 +82,7 @@ public class BookingService {
     @Autowired
     private CarRentalRepository carRentalRepository;
 
-    private static final String API_KEY = "AIzaSyAKjmBSUJ3XR8uD10vG2ptzqLJAZnOlzqI"; // Replace with a secure API key
+    private static final String API_KEY = "AIzaSyDuZC6kFobB0pnp-k3VcxQIjvb0EhgfnVI"; // Replace with a secure API key
 
     public void saveBooking(Booking booking) {
         repo.save(booking);
@@ -222,7 +222,8 @@ public class BookingService {
         try {
             String response = FirebaseMessaging.getInstance().send(message);
             String tokenPrefix = token == null ? "null" : token.substring(0, Math.min(12, token.length()));
-            System.out.println("[AdminSDK][FCM] Notification sent. tokenPrefix=" + tokenPrefix + " title='" + title + "' response=" + response);
+            System.out.println("[AdminSDK][FCM] Notification sent. tokenPrefix=" + tokenPrefix + " title='" + title
+                    + "' response=" + response);
         } catch (FirebaseMessagingException e) {
             String tokenPrefix = token == null ? "null" : token.substring(0, Math.min(12, token.length()));
             System.out.println("[AdminSDK][FCM] Failed to send message. tokenPrefix=" + tokenPrefix +

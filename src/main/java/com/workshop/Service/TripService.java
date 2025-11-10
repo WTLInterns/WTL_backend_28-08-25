@@ -32,7 +32,7 @@ public class TripService {
 	@Autowired
 	private OnewayTripRepo repo;
 
-	private String apiKey = "AIzaSyAKjmBSUJ3XR8uD10vG2ptzqLJAZnOlzqI";
+	private String apiKey = "AIzaSyDuZC6kFobB0pnp-k3VcxQIjvb0EhgfnVI";
 
 	@Autowired
 	RoundTripRepo roundrepo;
@@ -263,7 +263,8 @@ public class TripService {
 				if (ertiga != null) {
 					trip.setErtiga(ertiga);
 				}
-				System.out.println("[DEBUG] Updating existing onewayTrip (id=" + trip.getId() + ") with values: " + trip);
+				System.out
+						.println("[DEBUG] Updating existing onewayTrip (id=" + trip.getId() + ") with values: " + trip);
 			}
 			this.repo.saveAll(trips);
 		}
@@ -309,7 +310,8 @@ public class TripService {
 				if (ertiga != null) {
 					trip.setErtiga(ertiga);
 				}
-				System.out.println("[DEBUG] Updating existing roundTrip (id=" + trip.getId() + ") with values: " + trip);
+				System.out
+						.println("[DEBUG] Updating existing roundTrip (id=" + trip.getId() + ") with values: " + trip);
 			}
 			this.roundrepo.saveAll(trips);
 		}
@@ -496,7 +498,8 @@ public class TripService {
 
 	public boolean doesCityStatePairExist(String city, String state) {
 		try {
-			List<onewayTrip> asSource = onewayTripRepository.findBySourceCityIgnoreCaseAndSourceStateIgnoreCase(city, state);
+			List<onewayTrip> asSource = onewayTripRepository.findBySourceCityIgnoreCaseAndSourceStateIgnoreCase(city,
+					state);
 			if (!asSource.isEmpty()) {
 				return true;
 			}
