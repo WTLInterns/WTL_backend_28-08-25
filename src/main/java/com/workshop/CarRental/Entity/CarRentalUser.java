@@ -16,6 +16,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Transient;
+import java.time.LocalDateTime;
 
 
 
@@ -76,6 +77,13 @@ private double userlongitude = 0.0;
 
 
    
+
+
+    @Column(name = "fcm_token", nullable = true)
+    private String fcmToken;
+    
+    @Column(name = "fcm_updated_at", nullable = true)
+    private LocalDateTime fcmUpdatedAt;
 
 
     public CarRentalUser(int id, String userName, String lastName, String email, String password, String phone, double userlatitude,
@@ -217,6 +225,22 @@ private double userlongitude = 0.0;
 
     public void setUserName(String userName) {
         this.userName = userName;
+    }
+
+    public String getFcmToken() {
+        return fcmToken;
+    }
+
+    public void setFcmToken(String fcmToken) {
+        this.fcmToken = fcmToken;
+    }
+
+    public LocalDateTime getFcmUpdatedAt() {
+        return fcmUpdatedAt;
+    }
+
+    public void setFcmUpdatedAt(LocalDateTime fcmUpdatedAt) {
+        this.fcmUpdatedAt = fcmUpdatedAt;
     }
 
     

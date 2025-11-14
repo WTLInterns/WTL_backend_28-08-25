@@ -3,6 +3,7 @@ package com.workshop.CarRental.DTO;
 public class UnifiedLoginRequest {
     private String mobile;
     private String password;
+    private String fcmToken;
 
     
     public UnifiedLoginRequest(){
@@ -29,6 +30,14 @@ public class UnifiedLoginRequest {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public String getFcmToken() {
+        return fcmToken;
+    }
+
+    public void setFcmToken(String fcmToken) {
+        this.fcmToken = fcmToken;
     }
 }
 

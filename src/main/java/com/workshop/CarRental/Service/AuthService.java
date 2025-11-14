@@ -1,6 +1,7 @@
 package com.workshop.CarRental.Service;
 
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -140,6 +141,19 @@ public UnifiedLoginResponse combineLogin(UnifiedLoginRequest loginRequest) {
                 response.setRole(user.getRole());
                 response.setUserId(user.getId());
                 response.setUsername(user.getUserName());
+                // Save/update FCM token for app USERs
+                try {
+                    String reqToken = loginRequest.getFcmToken();
+                    if (reqToken != null && !reqToken.isBlank()) {
+                        if (user.getFcmToken() == null || !reqToken.equals(user.getFcmToken())) {
+                            user.setFcmToken(reqToken);
+                            user.setFcmUpdatedAt(LocalDateTime.now());
+                            carRentalRepository.save(user);
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // non-fatal
+                }
                 return response;
             }
 
@@ -177,6 +191,19 @@ public UnifiedLoginResponse combineLogin(UnifiedLoginRequest loginRequest) {
                 response.setRole(driverAdmin.getRole());
                 response.setUserId(driverAdmin.getId()); 
                 response.setUsername(driverAdmin.getDriverName()); 
+                // Save/update FCM token for Admin Driver logins
+                try {
+                    String reqToken = loginRequest.getFcmToken();
+                    if (reqToken != null && !reqToken.isBlank()) {
+                        if (driverAdmin.getFcmToken() == null || !reqToken.equals(driverAdmin.getFcmToken())) {
+                            driverAdmin.setFcmToken(reqToken);
+                            driverAdmin.setFcmUpdatedAt(LocalDateTime.now());
+                            driverAdminRepo.save(driverAdmin);
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // non-fatal
+                }
                 return response;
             }
                 

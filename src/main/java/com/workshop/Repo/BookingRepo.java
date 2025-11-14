@@ -45,4 +45,7 @@ public interface BookingRepo extends JpaRepository<Booking, Integer> {
 
 	// public Booking findBookingByCarRentalUserId(int id);
 
+    // Admin Driver bookings
+    List<Booking> findByDriveAdminId(int driveAdminId);
+
 }

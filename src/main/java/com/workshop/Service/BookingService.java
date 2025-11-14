@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -282,12 +283,34 @@ public class BookingService {
             if (vendorOptional.isPresent()) {
                 VendorDrivers vendor = vendorOptional.get(); // Get the existing vendor
 
-                // Step 3: Assign the vendor to the booking
+                // Step 3: Assign (or reassign) the vendor driver to the booking
                 booking.setVendorDriver(vendor);
 
-                // Step 4: Save the updated booking (the vendor is now assigned to this specific
-                // booking row)
-                return this.repo.save(booking);
+                // Step 4: Save the updated booking
+                Booking saved = this.repo.save(booking);
+
+                // Notify the user that a (vendor) driver has been assigned/reassigned
+                try {
+                    Integer userId = null;
+                    if (saved.getCarRentalUser() != null) {
+                        userId = saved.getCarRentalUser().getId();
+                    }
+                    if (userId != null) {
+                        CarRentalUser appUser = carRentalRepository.findById(userId).orElse(null);
+                        String userToken = appUser != null ? appUser.getFcmToken() : null;
+                        if (userToken != null && !userToken.isBlank()) {
+                            String title = "Driver Assigned";
+                            String body = "Your trip "
+                                    + (saved.getBookid() != null ? saved.getBookid() : ("#" + saved.getId()))
+                                    + " has a driver assigned. Tap to view details.";
+                            sendNotification(userToken, title, body);
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // Best-effort: do not fail assignment if notification fails
+                }
+
+                return saved;
             } else {
                 // Vendor not found, returning null or can log the error if necessary
                 System.out.println("Vendor with ID " + vendorDriverId + " not found.");
@@ -359,7 +382,45 @@ public class BookingService {
         booking.setVendorCab(null);
         booking.setVendorDriver(null);
         booking.setDriveAdmin(driveAdmin);
-        return this.repo.save(booking);
+        // Mark status as Assigned Driver (blue)
+        try { booking.setStatus(4); } catch (Exception ignored) {}
+        Booking saved = this.repo.save(booking);
+
+        // Notify Admin Driver if token present
+        try {
+            String token = driveAdmin != null ? driveAdmin.getFcmToken() : null;
+            if (token != null && !token.isBlank()) {
+                String title = "New Trip Assigned";
+                String body = "Booking " + (saved.getBookid() != null ? saved.getBookid() : ("#" + saved.getId()))
+                        + " • " + (saved.getFromLocation() != null ? saved.getFromLocation() : saved.getUserPickup())
+                        + " → " + (saved.getToLocation() != null ? saved.getToLocation() : saved.getUserDrop())
+                        + (saved.getTime() != null ? (" • " + saved.getTime()) : "");
+                sendNotification(token, title, body);
+            }
+        } catch (Exception ignored) {
+            // best-effort notify; do not fail assignment if FCM fails
+        }
+
+        // Also notify the user that a driver has been assigned
+        try {
+            Integer userId = null;
+            if (saved.getCarRentalUser() != null) {
+                userId = saved.getCarRentalUser().getId();
+            }
+            if (userId != null) {
+                CarRentalUser appUser = carRentalRepository.findById(userId).orElse(null);
+                String userToken = appUser != null ? appUser.getFcmToken() : null;
+                if (userToken != null && !userToken.isBlank()) {
+                    String title = "Driver Assigned";
+                    String body = "Your trip " + (saved.getBookid() != null ? saved.getBookid() : ("#" + saved.getId()))
+                            + " has a driver assigned. Tap to view details.";
+                    sendNotification(userToken, title, body);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        return saved;
 
     }
 
@@ -373,6 +434,23 @@ public class BookingService {
 
     public List<Booking> getBookingByCarRentalUserId(int id) {
         return repo.findByCarRentalUserId(id);
+    }
+
+    // Return DTOs including nested vendor/driver/admin info for API
+    public List<BookingDTO> getBookingDTOsByCarRentalUserId(int id) {
+        List<Booking> list = repo.findByCarRentalUserId(id);
+        List<BookingDTO> out = new ArrayList<>();
+        if (list != null) {
+            for (Booking b : list) {
+                out.add(convertToDTO(b));
+            }
+        }
+        return out;
+    }
+
+    // Admin Driver: fetch bookings assigned to a specific drive admin
+    public List<Booking> getBookingsByDriveAdminId(int driveAdminId) {
+        return repo.findByDriveAdminId(driveAdminId);
     }
 
     // for user current location

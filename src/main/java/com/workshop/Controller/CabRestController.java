@@ -51,8 +51,8 @@ import com.workshop.Entity.roundTrip;
 import com.workshop.Repo.Trip;
 import com.workshop.Service.BookingService;
 import com.workshop.Service.CabInfoService;
-import com.workshop.Service.CitiesService;
 import com.workshop.Service.CityExtractionService;
+import com.workshop.Service.CitiesService;
 import com.workshop.Service.EmailService;
 import com.workshop.Service.OneFiftyService;
 import com.workshop.Service.PopupService;
@@ -1740,15 +1740,11 @@ public class CabRestController {
     }
 
     @GetMapping("/bookings/by-user/{id}")
-    public ResponseEntity<List<Booking>> getBookingsByCarRental(
-            @PathVariable int id) {
-
-        List<Booking> bookings = ser.getBookingByCarRentalUserId(id);
-
-        if (bookings.isEmpty()) {
+    public ResponseEntity<?> getBookingsByCarRental(@PathVariable int id) {
+        var bookings = ser.getBookingDTOsByCarRentalUserId(id);
+        if (bookings == null || bookings.isEmpty()) {
             return ResponseEntity.noContent().build();
         }
-
         return ResponseEntity.ok(bookings);
     }
 

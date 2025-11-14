@@ -258,7 +258,7 @@ public class VendorController {
             String emailContent = "<html><body>" +
                     "<p>Hi,</p>" +
                     "<p>Please click on the following link to fill in the vendor registration details:</p>" +
-                    "<p><a href='http://localhost:8282/vendor-registration'  " +
+                    "<p><a href='https://admin.worldtriplink.com/vendor-registration'  " +
                     "style='color: #007bff; text-decoration: none; font-weight: bold;'>Complete Vendor Registration</a></p>"
                     +
                     "<p>Thank you.</p>" +

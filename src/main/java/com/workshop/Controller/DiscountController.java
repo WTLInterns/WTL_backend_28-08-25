@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.workshop.Entity.Discount;
 import com.workshop.Service.DiscountService;
 
+import java.time.format.DateTimeFormatter;
+
 @RestController
 @RequestMapping("/discount")
 public class DiscountController {
@@ -25,9 +27,30 @@ public class DiscountController {
     @Autowired
     private DiscountService discountService;
 
+    @Autowired
+    private FcmTestController fcmTestController;
+
     @PostMapping("/create")
     public Discount createDiscount(@RequestBody Discount discount){
-        return this.discountService.createDiscount(discount);
+        Discount saved = this.discountService.createDiscount(discount);
+        try {
+            String title = "🎟️ New Coupon Available";
+            String body = "Use code " + (saved.getCouponCode() != null ? saved.getCouponCode() : "") +
+                          " and save ₹" + saved.getPriceDiscount();
+            String expiry = saved.getExpiryDate() != null
+                    ? saved.getExpiryDate().format(DateTimeFormatter.ISO_DATE)
+                    : "";
+            fcmTestController.sendCouponBroadcast(
+                title,
+                body,
+                saved.getCouponCode(),
+                String.valueOf(saved.getPriceDiscount()),
+                expiry
+            );
+        } catch (Exception ex) {
+            // swallow push errors to not block coupon creation
+        }
+        return saved;
     }
 
     @GetMapping("/getAll")
