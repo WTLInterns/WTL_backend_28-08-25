@@ -1172,6 +1172,12 @@ public class WtlAdminController {
             System.out.println("[API] Driver FCM send failed: " + e.getMessage());
         }
 
+        // Always send a basic driver assignment email to the user when a vendor driver
+        // is assigned/reassigned
+        if (updatedBooking.getVendorDriver() != null) {
+            sendUserDriverAssignmentEmail(updatedBooking, false);
+        }
+
         // Send email notifications if both vendor and driver are assigned
         if (updatedBooking.getVendor() != null && updatedBooking.getVendorCab() != null
                 && updatedBooking.getVendorDriver() != null) {
@@ -1285,6 +1291,181 @@ public class WtlAdminController {
     }
 
     /**
+     * Sends a booking cancellation email to the user.
+     */
+    private void sendUserBookingCancellationEmail(Booking booking) {
+        try {
+            if (booking.getEmail() == null || booking.getEmail().isBlank()) {
+                System.out.println("[EMAIL] User email not available, skipping cancellation email");
+                return;
+            }
+
+            String subject = "Booking Cancelled - Trip #" + booking.getBookid();
+            String message = "<!DOCTYPE html>"
+                    + "<html lang='en'>"
+                    + "<head>"
+                    + "<meta charset='UTF-8'>"
+                    + "<meta name='viewport' content='width=device-width, initial-scale=1.0'>"
+                    + "<title>Booking Cancelled</title>"
+                    + "</head>"
+                    + "<body style='font-family: Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0;'>"
+                    + "<div style='max-width: 600px; margin: 20px auto; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); overflow: hidden;'>"
+                    + "<div style='background-color: #dc3545; color: #ffffff; padding: 20px; text-align: center;'>"
+                    + "<h1 style='margin: 0; font-size: 24px; font-weight: bold;'>Booking Cancelled</h1>"
+                    + "</div>"
+                    + "<div style='padding: 20px;'>"
+                    + "<h3 style='color: #dc3545; font-size: 20px; margin-bottom: 20px;'>Hello "
+                    + booking.getName() + ",</h3>"
+                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-bottom: 20px;'>Your booking has been cancelled. Below are the details of your trip:</p>"
+                    + "<div style='background-color: #f8d7da; padding: 15px; border-radius: 8px; margin: 20px 0;'>"
+                    + "<h4 style='color: #721c24; margin-top: 0;'>Trip Details</h4>"
+                    + "<ul style='list-style-type: none; padding: 0; margin: 0;'>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Booking ID:</strong> "
+                    + booking.getBookid() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Pickup:</strong> "
+                    + booking.getUserPickup() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Drop:</strong> "
+                    + booking.getUserDrop() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Date:</strong> "
+                    + booking.getDate() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Time:</strong> "
+                    + booking.getTime() + "</li>"
+                    + "</ul>"
+                    + "</div>"
+                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-top: 20px;'>If this was unexpected or you have any questions, please contact our support team.</p>"
+                    + "</div>"
+                    + "<div style='text-align: center; padding: 20px; background-color: #f1f1f1; color: #777777; font-size: 14px;'>"
+                    + "<p style='margin: 0;'>Need help? Contact us at <a href='mailto:support@wtl.com' style='color: #007BFF; text-decoration: none;'>support@wtl.com</a></p>"
+                    + "</div>"
+                    + "</div>"
+                    + "</body>"
+                    + "</html>";
+
+            boolean emailSent = emailService.sendEmail(message, subject, booking.getEmail());
+
+            if (emailSent) {
+                System.out.println("[EMAIL] User booking cancellation sent successfully to: " + booking.getEmail());
+            } else {
+                System.out.println("[EMAIL] Failed to send user booking cancellation to: " + booking.getEmail());
+            }
+        } catch (Exception e) {
+            System.out.println("[EMAIL] Error sending user booking cancellation: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Sends a simple driver assignment email to the user for both vendor and
+     * admin-driver flows.
+     */
+    private void sendUserDriverAssignmentEmail(Booking booking, boolean adminDriver) {
+        try {
+            if (booking.getEmail() == null || booking.getEmail().isBlank()) {
+                System.out.println("[EMAIL] User email not available, skipping driver assignment email");
+                return;
+            }
+
+            String driverName;
+            String driverPhone;
+            String driverTypeLabel;
+
+            if (adminDriver && booking.getDriveAdmin() != null) {
+                driverName = booking.getDriveAdmin().getDriverName();
+                // DriveAdmin uses getcontactNo() (lowercase 'c') as the getter
+                driverPhone = booking.getDriveAdmin().getcontactNo();
+                driverTypeLabel = "Admin Driver";
+            } else if (!adminDriver && booking.getVendorDriver() != null) {
+                driverName = booking.getVendorDriver().getDriverName();
+                driverPhone = booking.getVendorDriver().getContactNo();
+                driverTypeLabel = "Driver";
+            } else {
+                System.out.println("[EMAIL] No driver entity present for assignment email");
+                return;
+            }
+
+            // Resolve cab details from either vendor cab or admin cab
+            String cabName = null;
+            String cabNo = null;
+            if (booking.getVendorCab() != null) {
+                cabName = booking.getVendorCab().getCarName();
+                cabNo = booking.getVendorCab().getVehicleNo();
+            } else if (booking.getCabAdmin() != null) {
+                cabName = booking.getCabAdmin().getVehicleNameAndRegNo();
+                cabNo = booking.getCabAdmin().getVehicleRcNo();
+            }
+
+            String subject = "Driver Assigned - Trip #" + booking.getBookid();
+            String message = "<!DOCTYPE html>"
+                    + "<html lang='en'>"
+                    + "<head>"
+                    + "<meta charset='UTF-8'>"
+                    + "<meta name='viewport' content='width=device-width, initial-scale=1.0'>"
+                    + "<title>Driver Assigned</title>"
+                    + "</head>"
+                    + "<body style='font-family: Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0;'>"
+                    + "<div style='max-width: 600px; margin: 20px auto; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); overflow: hidden;'>"
+                    + "<div style='background-color: #17a2b8; color: #ffffff; padding: 20px; text-align: center;'>"
+                    + "<h1 style='margin: 0; font-size: 24px; font-weight: bold;'>Driver Assigned</h1>"
+                    + "</div>"
+                    + "<div style='padding: 20px;'>"
+                    + "<h3 style='color: #17a2b8; font-size: 20px; margin-bottom: 20px;'>Hello "
+                    + booking.getName() + ",</h3>"
+                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-bottom: 20px;'>A "
+                    + driverTypeLabel
+                    + " has been assigned to your trip. Here are the details:</p>"
+                    + "<div style='background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0;'>"
+                    + "<h4 style='color: #007BFF; margin-top: 0;'>Trip Details</h4>"
+                    + "<ul style='list-style-type: none; padding: 0; margin: 0;'>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Booking ID:</strong> "
+                    + booking.getBookid() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Pickup:</strong> "
+                    + booking.getUserPickup() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Drop:</strong> "
+                    + booking.getUserDrop() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Date:</strong> "
+                    + booking.getDate() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Time:</strong> "
+                    + booking.getTime() + "</li>"
+                    + "</ul>"
+                    + "</div>"
+                    + "<div style='background-color: #e7f3ff; padding: 15px; border-radius: 8px; margin: 20px 0;'>"
+                    + "<h4 style='color: #007BFF; margin-top: 0;'>Driver Details</h4>"
+                    + "<ul style='list-style-type: none; padding: 0; margin: 0;'>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Name:</strong> "
+                    + driverName + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Contact:</strong> "
+                    + driverPhone + "</li>"
+                    + "</ul>"
+                    + "</div>"
+                    + "<div style='background-color: #e7f3ff; padding: 15px; border-radius: 8px; margin: 20px 0;'>"
+                    + "<h4 style='color: #007BFF; margin-top: 0;'>Cab Details</h4>"
+                    + "<ul style='list-style-type: none; padding: 0; margin: 0;'>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Cab Name:</strong> "
+                    + (cabName != null ? cabName : "Cab details will be shared with you shortly before your trip") + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Vehicle No:</strong> "
+                    + (cabNo != null ? cabNo : "Cab details will be shared with you shortly before your trip") + "</li>"
+                    + "</ul>"
+                    + "</div>"
+                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-top: 20px;'>Please keep your phone accessible; the driver may contact you before pickup.</p>"
+                    + "</div>"
+                    + "<div style='text-align: center; padding: 20px; background-color: #f1f1f1; color: #777777; font-size: 14px;'>"
+                    + "<p style='margin: 0;'>Need help? Contact our support team.</p>"
+                    + "</div>"
+                    + "</div>"
+                    + "</body>"
+                    + "</html>";
+
+            boolean emailSent = emailService.sendEmail(message, subject, booking.getEmail());
+            if (emailSent) {
+                System.out.println("[EMAIL] User driver assignment email sent successfully to: " + booking.getEmail());
+            } else {
+                System.out.println("[EMAIL] Failed to send user driver assignment email to: " + booking.getEmail());
+            }
+        } catch (Exception e) {
+            System.out.println("[EMAIL] Error sending user driver assignment email: " + e.getMessage());
+        }
+    }
+
+    /**
      * Sends trip assignment email to the driver with complete trip details
      */
     private void sendDriverTripAssignmentEmail(Booking booking) {
@@ -1376,6 +1557,91 @@ public class WtlAdminController {
             }
         } catch (Exception e) {
             System.out.println("[EMAIL] Error sending driver trip assignment: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Sends trip assignment email to an Admin (DriveAdmin) driver.
+     */
+    private void sendAdminDriverTripAssignmentEmail(Booking booking) {
+        try {
+            if (booking.getDriveAdmin() == null || booking.getDriveAdmin().getEmailId() == null) {
+                System.out.println("[EMAIL] Admin driver email not available, skipping admin driver email notification");
+                return;
+            }
+
+            String driverEmail = booking.getDriveAdmin().getEmailId();
+            String subject = "New Trip Assigned - Trip #" + booking.getBookid();
+            String message = "<!DOCTYPE html>"
+                    + "<html lang='en'>"
+                    + "<head>"
+                    + "<meta charset='UTF-8'>"
+                    + "<meta name='viewport' content='width=device-width, initial-scale=1.0'>"
+                    + "<title>Trip Assignment</title>"
+                    + "</head>"
+                    + "<body style='font-family: Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0;'>"
+                    + "<div style='max-width: 600px; margin: 20px auto; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); overflow: hidden;'>"
+                    + "<div style='background-color: #17a2b8; color: #ffffff; padding: 20px; text-align: center;'>"
+                    + "<h1 style='margin: 0; font-size: 24px; font-weight: bold;'>🚗 New Trip Assigned!</h1>"
+                    + "</div>"
+                    + "<div style='padding: 20px;'>"
+                    + "<h3 style='color: #17a2b8; font-size: 20px; margin-bottom: 20px;'>Hello "
+                    + booking.getDriveAdmin().getDriverName() + ",</h3>"
+                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-bottom: 20px;'>You have been assigned a new trip. Please review the details below and prepare for the journey:</p>"
+                    + "<div style='background-color: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0;'>"
+                    + "<h4 style='color: #dc3545; margin-top: 0;'>Trip Details</h4>"
+                    + "<ul style='list-style-type: none; padding: 0; margin: 0;'>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Trip ID:</strong> "
+                    + booking.getBookid() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Pickup Location:</strong> "
+                    + booking.getUserPickup() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Drop Location:</strong> "
+                    + booking.getUserDrop() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Trip Type:</strong> "
+                    + booking.getTripType() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Date:</strong> "
+                    + booking.getDate() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Time:</strong> "
+                    + booking.getTime() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Trip Amount:</strong> ₹"
+                    + booking.getAmount() + "</li>"
+                    + "</ul>"
+                    + "</div>"
+                    + "<div style='background-color: #e7f3ff; padding: 15px; border-radius: 8px; margin: 20px 0;'>"
+                    + "<h4 style='color: #007BFF; margin-top: 0;'>Customer Information</h4>"
+                    + "<ul style='list-style-type: none; padding: 0; margin: 0;'>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Customer Name:</strong> "
+                    + booking.getName() + "</li>"
+                    + "<li style='margin-bottom: 8px; font-size: 14px; color: #555555;'><strong>Customer Mobile:</strong> "
+                    + booking.getPhone() + "</li>"
+                    + "</ul>"
+                    + "</div>"
+                    + "<div style='background-color: #fff3cd; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #ffc107;'>"
+                    + "<p style='margin: 0; font-size: 14px; color: #856404;'><strong>Instructions:</strong></p>"
+                    + "<ul style='margin: 10px 0 0 20px; font-size: 14px; color: #856404;'>"
+                    + "<li>Contact the customer 15 minutes before pickup time</li>"
+                    + "<li>Arrive at pickup location on time</li>"
+                    + "<li>Ensure vehicle is clean and ready</li>"
+                    + "<li>Drive safely and follow traffic rules</li>"
+                    + "</ul>"
+                    + "</div>"
+                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-top: 20px;'>Please confirm your availability and start preparing for this trip. Safe driving!</p>"
+                    + "</div>"
+                    + "<div style='text-align: center; padding: 20px; background-color: #f1f1f1; color: #777777; font-size: 14px;'>"
+                    + "<p style='margin: 0;'>Questions? Contact support at <a href='mailto:driver-support@wtl.com' style='color: #007BFF; text-decoration: none;'>driver-support@wtl.com</a></p>"
+                    + "</div>"
+                    + "</div>"
+                    + "</body>"
+                    + "</html>";
+
+            boolean emailSent = emailService.sendEmail(message, subject, driverEmail);
+            if (emailSent) {
+                System.out.println("[EMAIL] Admin driver trip assignment sent successfully to: " + driverEmail);
+            } else {
+                System.out.println("[EMAIL] Failed to send admin driver trip assignment to: " + driverEmail);
+            }
+        } catch (Exception e) {
+            System.out.println("[EMAIL] Error sending admin driver trip assignment: " + e.getMessage());
         }
     }
 
@@ -1629,70 +1895,7 @@ public class WtlAdminController {
             return ResponseEntity.notFound().build();
         }
 
-        if (updatedBooking.getCabAdmin() == null || updatedBooking.getDriveAdmin() == null) {
-            System.out.println("Vendor is not assigned");
-        } else {
-            String subject = "Booking Confirmation - " + updatedBooking.getBookid();
-            String message = "<!DOCTYPE html>"
-                    + "<html lang='en'>"
-                    + "<head>"
-                    + "<meta charset='UTF-8'>"
-                    + "<meta name='viewport' content='width=device-width, initial-scale=1.0'>"
-                    + "<title>Booking Confirmation</title>"
-                    + "</head>"
-                    + "<body style='font-family: Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0;'>"
-                    + "<div style='max-width: 600px; margin: 20px auto; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); overflow: hidden;'>"
-                    + "<div style='background-color: #007BFF; color: #ffffff; padding: 20px; text-align: center;'>"
-                    + "<h1 style='margin: 0; font-size: 24px; font-weight: bold;'>Booking Confirmation</h1>"
-                    + "</div>"
-                    + "<div style='padding: 20px;'>"
-                    + "<h3 style='color: #007BFF; font-size: 20px; margin-bottom: 20px;'>Hello "
-                    + updatedBooking.getName() + ",</h3>"
-                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-bottom: 20px;'>Your booking has been confirmed. Below are the details of your booking:</p>"
-                    + "<div style='margin-top: 20px;'>"
-                    + "<ul style='list-style-type: none; padding: 0;'>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Booking ID:</strong> "
-                    + updatedBooking.getBookid() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Pickup Location:</strong> "
-                    + updatedBooking.getUserPickup() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Drop Location:</strong> "
-                    + updatedBooking.getUserDrop() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Trip Type:</strong> "
-                    + updatedBooking.getTripType() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Date:</strong> "
-                    + updatedBooking.getDate() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Time:</strong> "
-                    + updatedBooking.getTime() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Amount Paid:</strong> ₹"
-                    + updatedBooking.getAmount() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Cab Name:</strong> "
-                    + updatedBooking.getVendorCab().getCarName() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Vehicle No:</strong> "
-                    + updatedBooking.getVendorCab().getVehicleNo() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Driver Name:</strong> "
-                    + updatedBooking.getVendorDriver().getDriverName() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Driver Contact:</strong> "
-                    + updatedBooking.getVendorDriver().getContactNo() + "</li>"
-                    + "</ul>"
-                    + "</div>"
-                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-top: 20px;'>Thank you for choosing us! We wish you a safe and pleasant journey.</p>"
-                    + "</div>"
-                    + "<div style='text-align: center; padding: 20px; background-color: #f1f1f1; color: #777777; font-size: 14px;'>"
-                    + "<p style='margin: 0;'>If you have any questions, feel free to contact us at <a href='mailto:support@example.com' style='color: #007BFF; text-decoration: none;'>support@example.com</a>.</p>"
-                    + "<img src='https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcjc1OGk0ZGVqNHFseDRrM3FvOW0xYnVyenJkcmQ2OXNsODE0djUzZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3oKIPhUfA1h2U2Koko/giphy.gif' alt='Namaskar' style='width: 100px; height: auto; margin-top: 10px;'>"
-                    + "</div>"
-                    + "</div>"
-                    + "</body>"
-                    + "</html>";
-
-            boolean emailSent = emailService.sendEmail(message, subject, updatedBooking.getEmail());
-
-            if (emailSent) {
-                System.out.println("Booking confirmation email sent successfully.");
-            } else {
-                System.out.println("Failed to send booking confirmation email.");
-            }
-        }
+        // No separate email on cab admin assignment; user will be emailed when driver is assigned.
 
         return ResponseEntity.ok(updatedBooking);
 
@@ -1708,74 +1911,48 @@ public class WtlAdminController {
             // If the booking or vendor was not found, return a 404 Not Found
             return ResponseEntity.notFound().build();
         }
-
-        if (updatedBooking.getCabAdmin() == null || updatedBooking.getDriveAdmin() == null) {
-            System.out.println("Vendor is not assigned");
-        } else {
-            String subject = "Booking Confirmation - " + updatedBooking.getBookid();
-            String message = "<!DOCTYPE html>"
-                    + "<html lang='en'>"
-                    + "<head>"
-                    + "<meta charset='UTF-8'>"
-                    + "<meta name='viewport' content='width=device-width, initial-scale=1.0'>"
-                    + "<title>Booking Confirmation</title>"
-                    + "</head>"
-                    + "<body style='font-family: Arial, sans-serif; background-color: #f7f7f7; margin: 0; padding: 0;'>"
-                    + "<div style='max-width: 600px; margin: 20px auto; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); overflow: hidden;'>"
-                    + "<div style='background-color: #007BFF; color: #ffffff; padding: 20px; text-align: center;'>"
-                    + "<h1 style='margin: 0; font-size: 24px; font-weight: bold;'>Booking Confirmation</h1>"
-                    + "</div>"
-                    + "<div style='padding: 20px;'>"
-                    + "<h3 style='color: #007BFF; font-size: 20px; margin-bottom: 20px;'>Hello "
-                    + updatedBooking.getName() + ",</h3>"
-                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-bottom: 20px;'>Your booking has been confirmed. Below are the details of your booking:</p>"
-                    + "<div style='margin-top: 20px;'>"
-                    + "<ul style='list-style-type: none; padding: 0;'>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Booking ID:</strong> "
-                    + updatedBooking.getBookid() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Pickup Location:</strong> "
-                    + updatedBooking.getUserPickup() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Drop Location:</strong> "
-                    + updatedBooking.getUserDrop() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Trip Type:</strong> "
-                    + updatedBooking.getTripType() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Date:</strong> "
-                    + updatedBooking.getDate() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;'><strong style='color: #007BFF;'>Time:</strong> "
-                    + updatedBooking.getTime() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Amount Paid:</strong> ₹"
-                    + updatedBooking.getAmount() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Cab Name:</strong> "
-                    + updatedBooking.getVendorCab().getCarName() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Vehicle No:</strong> "
-                    + updatedBooking.getVendorCab().getVehicleNo() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Driver Name:</strong> "
-                    + updatedBooking.getVendorDriver().getDriverName() + "</li>"
-                    + "<li style='margin-bottom: 10px; font-size: 14px; color: #555555;><strong style='color: #007BFF;'>Driver Contact:</strong> "
-                    + updatedBooking.getVendorDriver().getContactNo() + "</li>"
-                    + "</ul>"
-                    + "</div>"
-                    + "<p style='font-size: 16px; line-height: 1.5; color: #333333; margin-top: 20px;'>Thank you for choosing us! We wish you a safe and pleasant journey.</p>"
-                    + "</div>"
-                    + "<div style='text-align: center; padding: 20px; background-color: #f1f1f1; color: #777777; font-size: 14px;'>"
-                    + "<p style='margin: 0;'>If you have any questions, feel free to contact us at <a href='mailto:support@example.com' style='color: #007BFF; text-decoration: none;'>support@example.com</a>.</p>"
-                    + "<img src='https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcjc1OGk0ZGVqNHFseDRrM3FvOW0xYnVyenJkcmQ2OXNsODE0djUzZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3oKIPhUfA1h2U2Koko/giphy.gif' alt='Namaskar' style='width: 100px; height: auto; margin-top: 10px;'>"
-                    + "</div>"
-                    + "</div>"
-                    + "</body>"
-                    + "</html>";
-
-            boolean emailSent = emailService.sendEmail(message, subject, updatedBooking.getEmail());
-
-            if (emailSent) {
-                System.out.println("Booking confirmation email sent successfully.");
-            } else {
-                System.out.println("Failed to send booking confirmation email.");
-            }
-        }
+        // Send emails for admin driver assignment: user + admin driver
+        sendUserDriverAssignmentEmail(updatedBooking, true);
+        sendAdminDriverTripAssignmentEmail(updatedBooking);
 
         return ResponseEntity.ok(updatedBooking);
 
+    }
+
+    @PostMapping("/cancel-trip/{bookingId}")
+    public ResponseEntity<?> cancelTrip(@PathVariable String bookingId) {
+        try {
+            Optional<Booking> optional = bookingRepo.findByBookingId(bookingId);
+            if (optional.isEmpty()) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("status", "error", "message", "Booking not found"));
+            }
+
+            Booking booking = optional.get();
+            // Mark as cancelled (status code 5 used in UI)
+            try {
+                booking.setStatus(5);
+            } catch (Exception ignored) {
+            }
+
+            // Clear any assigned resources
+            booking.setVendor(null);
+            booking.setVendorCab(null);
+            booking.setVendorDriver(null);
+            booking.setDriveAdmin(null);
+            booking.setCabAdmin(null);
+
+            Booking saved = bookingRepo.save(booking);
+
+            // Send cancellation email to user
+            sendUserBookingCancellationEmail(saved);
+
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Booking cancelled successfully"));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("status", "error", "message", "Failed to cancel booking"));
+        }
     }
 
     @GetMapping("/send-sms")
