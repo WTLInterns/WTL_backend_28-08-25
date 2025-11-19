@@ -44,7 +44,8 @@ public class RoundTripUploadController {
 
         String filePath = fileStorageService.saveFile(file);
 
-        schedulingService.scheduleRoundTripSaveJob(start, filePath);
+        // Schedule save job with start and end date so Excel rows get correct validity range
+        schedulingService.scheduleRoundTripSaveJob(start, end, filePath);
         schedulingService.scheduleRoundTripDeleteJob(end, filePath); // Pass filePath for cleanup
 
         return ResponseEntity.ok("Excel uploaded and scheduled successfully. Old job and file replaced.");

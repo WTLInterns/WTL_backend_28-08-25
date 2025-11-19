@@ -32,14 +32,19 @@ public class SaveAllDataJobRoundTrip implements Job {
 
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
-        // Retrieve the file path from the job data
+        // Retrieve the file path and date range from the job data
         String filePath = context.getJobDetail().getJobDataMap().getString("filePath");
+        String startDateStr = context.getJobDetail().getJobDataMap().getString("startDate");
+        String endDateStr = context.getJobDetail().getJobDataMap().getString("endDate");
+
+        LocalDate startDate = startDateStr != null ? LocalDate.parse(startDateStr) : LocalDate.now();
+        LocalDate endDate = endDateStr != null ? LocalDate.parse(endDateStr) : startDate;
 
         // Parse the Excel file and save data to the database
         try (InputStream is = Files.newInputStream(Paths.get(filePath))) {
-            List<roundTrip> trips = parseExcelFile(is, LocalDate.now(), LocalDate.now()); 
+            List<roundTrip> trips = parseExcelFile(is, startDate, endDate);
             repository.saveAll(trips);
-            System.out.println("Saved all data to onewayTrip table on start date.");
+            System.out.println("Saved all data to roundTrip table for date range " + startDate + " to " + endDate);
         } catch (IOException e) {
             throw new JobExecutionException("Failed to read file: " + filePath, e);
         }
@@ -73,31 +78,38 @@ public class SaveAllDataJobRoundTrip implements Job {
 
                 switch (cellIdx) {
                     case 0:
-                        trip.setSourceCity(getCellValueAsString(currentCell));
+                        // ID column in Excel - ignored, DB id is auto-generated
                         break;
                     case 1:
-                        trip.setDestinationCity(getCellValueAsString(currentCell));
+                        trip.setSourceState(getCellValueAsString(currentCell));
                         break;
                     case 2:
-                        trip.setSourceState(getCellValueAsString(currentCell));
+                        trip.setSourceCity(getCellValueAsString(currentCell));
                         break;
                     case 3:
                         trip.setDestinationState(getCellValueAsString(currentCell));
                         break;
                     case 4:
-                        trip.setHatchback((int) getCellValueAsNumeric(currentCell));
+                        trip.setDestinationCity(getCellValueAsString(currentCell));
                         break;
                     case 5:
-                        trip.setSedan((int) getCellValueAsNumeric(currentCell));
+                        trip.setHatchback((int) getCellValueAsNumeric(currentCell));
                         break;
                     case 6:
-                        trip.setSedanpremium((int) getCellValueAsNumeric(currentCell));
+                        trip.setSedan((int) getCellValueAsNumeric(currentCell));
                         break;
                     case 7:
-                        trip.setSuv((int) getCellValueAsNumeric(currentCell));
+                        trip.setSedanpremium((int) getCellValueAsNumeric(currentCell));
                         break;
                     case 8:
+                        trip.setSuv((int) getCellValueAsNumeric(currentCell));
+                        break;
+                    case 9:
                         trip.setSuvplus((int) getCellValueAsNumeric(currentCell));
+                        break;
+                    case 14:
+                        // 'Eartiga' column in Excel -> ertiga field in entity
+                        trip.setErtiga((int) getCellValueAsNumeric(currentCell));
                         break;
                     default:
                         break;
@@ -108,6 +120,7 @@ public class SaveAllDataJobRoundTrip implements Job {
 
             trip.setStartDate(startDate);
             trip.setEndDate(endDate);
+            trip.setStatus("s");
             trips.add(trip);
         }
 

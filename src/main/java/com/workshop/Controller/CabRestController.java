@@ -1267,7 +1267,10 @@ public class CabRestController {
                 int baseKm = perKm * days;
                 int averageKm = calculatedDistance;
 
-                List<roundTrip> roundTrips = tripSer.getRoundWayTripData(cityName, cityName1);
+                // Use full pickup and drop locations so TripService can extract City + State
+                // This matches how one-way Excel routes are keyed and allows round-trip Excel
+                // and manual prices to be applied correctly.
+                List<roundTrip> roundTrips = tripSer.getRoundWayTripData(pickupLocation, dropLocation);
 
                 if (roundTrips.isEmpty()) {
                     roundTrips.add(createDefaultRoundTrip());

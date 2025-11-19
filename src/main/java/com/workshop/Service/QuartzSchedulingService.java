@@ -107,8 +107,8 @@ public class QuartzSchedulingService {
 
     // ---------------- ROUND TRIP ----------------
 
-    public void scheduleRoundTripSaveJob(LocalDate startDate, String filePath) throws SchedulerException {
-        JobDetail jobDetail = buildRoundSaveJobDetail(filePath);
+    public void scheduleRoundTripSaveJob(LocalDate startDate, LocalDate endDate, String filePath) throws SchedulerException {
+        JobDetail jobDetail = buildRoundSaveJobDetail(filePath, startDate, endDate);
         Trigger trigger = buildJobTrigger(jobDetail, startDate, "roundSaveAllTrigger", "roundTripTriggers");
         scheduler.scheduleJob(jobDetail, trigger);
     }
@@ -162,9 +162,15 @@ public class QuartzSchedulingService {
         return jobs;
     }
 
-    private JobDetail buildRoundSaveJobDetail(String filePath) {
+    private JobDetail buildRoundSaveJobDetail(String filePath, LocalDate startDate, LocalDate endDate) {
         JobDataMap jobDataMap = new JobDataMap();
         jobDataMap.put("filePath", filePath);
+        if (startDate != null) {
+            jobDataMap.put("startDate", startDate.toString());
+        }
+        if (endDate != null) {
+            jobDataMap.put("endDate", endDate.toString());
+        }
         return JobBuilder.newJob(SaveAllDataJobRoundTrip.class)
                 .withIdentity("roundSaveAllJob", "roundTripJobs")
                 .usingJobData(jobDataMap)
