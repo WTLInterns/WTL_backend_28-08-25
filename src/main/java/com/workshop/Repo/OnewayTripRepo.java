@@ -39,6 +39,13 @@ public interface OnewayTripRepo extends JpaRepository<onewayTrip, Long> {
 	@Query("DELETE FROM onewayTrip o WHERE o.endDate < :endDate")
 	public  void deleteByEndDateBefore(@Param("endDate") LocalDate endDate);
 
+	@Query("SELECT o FROM onewayTrip o WHERE o.sourceState = :sourceState AND o.destinationState = :destinationState AND o.sourceCity = :sourceCity AND o.destinationCity = :destinationCity AND o.startDate <= :currentDate AND o.endDate >= :currentDate")
+	List<onewayTrip> findActiveByRouteAndDate(
+			@Param("sourceState") String sourceState,
+			@Param("destinationState") String destinationState,
+			@Param("sourceCity") String sourceCity,
+			@Param("destinationCity") String destinationCity,
+			@Param("currentDate") LocalDate currentDate);
 
 	// Method to save a list of trips
 	<S extends onewayTrip> List<S> saveAll(Iterable<S> trips);

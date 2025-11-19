@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
+import java.time.LocalDate;
 
 @Component
 public class DeleteAllDataJob implements Job {
@@ -15,13 +16,14 @@ public class DeleteAllDataJob implements Job {
 
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
-        pricingRepository.deleteAll();
+        LocalDate today = LocalDate.now();
+        pricingRepository.deleteByEndDateBefore(today.plusDays(1));
 
         String filePath = context.getMergedJobDataMap().getString("filePath");
         if (filePath != null) {
             File file = new File(filePath);
             if (file.exists()) file.delete();
         }
-        System.out.println("Deleted all pricing data and Excel file.");
+        System.out.println("Deleted expired Excel pricing data and Excel file.");
     }
 }

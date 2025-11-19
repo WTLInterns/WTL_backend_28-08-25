@@ -26,8 +26,8 @@ public class QuartzSchedulingService {
 
     // ---------------- ONE WAY TRIP ----------------
 
-    public void scheduleSaveJob(LocalDate startDate, String filePath) throws SchedulerException {
-        JobDetail jobDetail = buildSaveJobDetail(filePath);
+    public void scheduleSaveJob(LocalDate startDate, LocalDate endDate, String filePath) throws SchedulerException {
+        JobDetail jobDetail = buildSaveJobDetail(filePath, startDate, endDate);
         Trigger trigger = buildJobTrigger(jobDetail, startDate, "saveAllTrigger", "onewayTripTriggers");
         scheduler.scheduleJob(jobDetail, trigger);
     }
@@ -79,9 +79,15 @@ public class QuartzSchedulingService {
         return jobs;
     }
 
-    private JobDetail buildSaveJobDetail(String filePath) {
+    private JobDetail buildSaveJobDetail(String filePath, LocalDate startDate, LocalDate endDate) {
         JobDataMap jobDataMap = new JobDataMap();
         jobDataMap.put("filePath", filePath);
+        if (startDate != null) {
+            jobDataMap.put("startDate", startDate.toString());
+        }
+        if (endDate != null) {
+            jobDataMap.put("endDate", endDate.toString());
+        }
         return JobBuilder.newJob(SaveAllDataJob.class)
                 .withIdentity("saveAllJob", "onewayTripJobs")
                 .usingJobData(jobDataMap)

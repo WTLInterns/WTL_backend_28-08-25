@@ -82,6 +82,27 @@ public class TripService {
 	// UPDATED: Use static method - no injection needed
 	public List<onewayTrip> getAllData(String sourceCity, String sourceState, String destinationState,
 			String destinationCity) {
+		// First prefer active Excel override rows for today's date
+		LocalDate today = LocalDate.now();
+		List<onewayTrip> activeExcelTrips = repo.findActiveByRouteAndDate(
+				sourceState, destinationState, sourceCity, destinationCity, today);
+		if (activeExcelTrips != null && !activeExcelTrips.isEmpty()) {
+			System.out.println("[TripService.getAllData] Using ACTIVE Excel override trips for "
+					+ sourceCity + ", " + sourceState + " -> " + destinationCity + ", " + destinationState
+					+ " (count=" + activeExcelTrips.size() + ")");
+			activeExcelTrips.forEach(t -> System.out.println("  ExcelTrip: id=" + t.getId()
+					+ ", hatchback=" + t.getHatchback()
+					+ ", sedan=" + t.getSedan()
+					+ ", sedanpremium=" + t.getSedanpremium()
+					+ ", suv=" + t.getSuv()
+					+ ", suvplus=" + t.getSuvplus()
+					+ ", ertiga=" + t.getErtiga()
+					+ ", startDate=" + t.getStartDate()
+					+ ", endDate=" + t.getEndDate() + ")"));
+			return activeExcelTrips;
+		}
+
+		// Fallback to base onewayTrip rows
 		List<onewayTrip> trips = repo.findBySourceStateAndSourceCityAndDestinationStateAndDestinationCity(
 				sourceState, sourceCity, destinationState, destinationCity);
 
@@ -93,10 +114,22 @@ public class TripService {
 			newTrip.setSourceState(sourceState);
 			newTrip.setDestinationCity(destinationCity);
 			newTrip.setDestinationState(destinationState);
+			System.out.println("[TripService.getAllData] No DB rows found, returning DEFAULT trip for "
+					+ sourceCity + ", " + sourceState + " -> " + destinationCity + ", " + destinationState + ")");
 			return List.of(newTrip);
 		}
 
 		// Always return the actual database values (including updated Ertiga, etc.)
+		System.out.println("[TripService.getAllData] Using BASE DB trips for "
+				+ sourceCity + ", " + sourceState + " -> " + destinationCity + ", " + destinationState
+				+ " (count=" + trips.size() + ")");
+		trips.forEach(t -> System.out.println("  BaseTrip: id=" + t.getId()
+				+ ", hatchback=" + t.getHatchback()
+				+ ", sedan=" + t.getSedan()
+				+ ", sedanpremium=" + t.getSedanpremium()
+				+ ", suv=" + t.getSuv()
+				+ ", suvplus=" + t.getSuvplus()
+				+ ", ertiga=" + t.getErtiga() + ")"));
 		return trips;
 	}
 
@@ -344,8 +377,26 @@ public class TripService {
 		trips.forEach(trip -> {
 			trip.setDistance(distanceInKm);
 		});
-
+		
 		return trips;
+	}
+
+	// Backwards-compatible helper for controllers (note lowercase 'o')
+	public List<onewayTrip> getoneWayTripData(String pickupLocation, String dropLocation) {
+		if (pickupLocation == null || dropLocation == null) {
+			throw new IllegalArgumentException("Pickup and drop locations cannot be null");
+		}
+
+		String[] pickup = extractCityAndState(pickupLocation);
+		String[] drop = extractCityAndState(dropLocation);
+
+		String sourceCity = pickup[0];
+		String sourceState = pickup[1];
+		String destinationCity = drop[0];
+		String destinationState = drop[1];
+
+		// Reuse getAllData so Excel overrides and base pricing are applied consistently
+		return getAllData(sourceCity, sourceState, destinationState, destinationCity);
 	}
 
 	private Map<String, Object> calculateDistanceBetweenLocations(String origin, String destination) {
@@ -418,29 +469,6 @@ public class TripService {
 		String destinationState = drop[1];
 
 		return getAllData1(sourceCity, sourceState, destinationState, destinationCity);
-	}
-
-	public List<onewayTrip> getAllData2(String sourceCity, String sourceState,
-			String destinationState,
-			String destinationCity) {
-		return repo.findBySourceStateAndDestinationStateAndSourceCityAndDestinationCity(
-				sourceState, destinationState, sourceCity, destinationCity);
-	}
-
-	public List<onewayTrip> getoneWayTripData(String pickupLocation, String dropLocation) {
-		if (pickupLocation == null || dropLocation == null) {
-			throw new IllegalArgumentException("Pickup and drop locations cannot be null");
-		}
-
-		String[] pickup = extractCityAndState(pickupLocation);
-		String[] drop = extractCityAndState(dropLocation);
-
-		String sourceCity = pickup[0];
-		String sourceState = pickup[1];
-		String destinationCity = drop[0];
-		String destinationState = drop[1];
-
-		return getAllData2(sourceCity, sourceState, destinationState, destinationCity);
 	}
 
 	public List<roundTrip> getAllData1(String sourceCity, String sourceState,

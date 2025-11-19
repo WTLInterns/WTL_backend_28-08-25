@@ -52,7 +52,7 @@ public class UploadController {
 
         String filePath = fileStorageService.saveFile(file);
 
-        schedulingService.scheduleSaveJob(start, filePath);
+        schedulingService.scheduleSaveJob(start, end, filePath);
         schedulingService.scheduleDeleteJob(end, filePath); // Pass filePath for cleanup
 
         return ResponseEntity.ok("Excel uploaded and scheduled successfully. Old job and file replaced.");
@@ -67,11 +67,11 @@ public class UploadController {
 public ResponseEntity<String> deleteJobAndFile() throws SchedulerException, IOException {
     boolean deleted = schedulingService.deleteExistingJobsAndFile();
 
-    // Manually clear DB now
-    pricingRepository.deleteAll();
+    // Manually clear only Excel-based data (rows with endDate in the past or today)
+    pricingRepository.deleteByEndDateBefore(LocalDate.now().plusDays(1));
 
     return deleted ?
-        ResponseEntity.ok("Deleted existing jobs, Excel file and cleared data.") :
+        ResponseEntity.ok("Deleted existing jobs, Excel file and cleared Excel-based data.") :
         ResponseEntity.ok("No job found to delete.");
 }
 

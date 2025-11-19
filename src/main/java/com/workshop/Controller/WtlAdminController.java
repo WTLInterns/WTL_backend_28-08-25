@@ -322,7 +322,7 @@ public class WtlAdminController {
         return ResponseEntity.ok(response);
     }
 
-    // Enhanced vendor assignment email notification
+    // Enhanced vendor assignment email notification (now only ever targets vendor email)
     private void sendVendorAssignmentEmail(Booking booking, Vendor assignedVendor) {
         String subject = "Vendor Assigned - Booking Confirmation " + booking.getBookid();
         String message = "<!DOCTYPE html>\n" +
@@ -505,12 +505,23 @@ public class WtlAdminController {
                 "</body>\n" +
                 "</html>";
 
-        boolean emailSent = emailService.sendEmail(message, subject, booking.getEmail());
+        // IMPORTANT: Do NOT send this email to the user anymore.
+        // If this helper is called anywhere, it will only send to the vendor email.
+        if (assignedVendor != null && assignedVendor.getVendorEmail() != null
+                && !assignedVendor.getVendorEmail().trim().isEmpty()) {
+            boolean emailSent = emailService.sendEmail(message, subject, assignedVendor.getVendorEmail());
 
-        if (emailSent) {
-            System.out.println("Vendor assignment confirmation email sent successfully to: " + booking.getEmail());
+            if (emailSent) {
+                System.out.println(
+                        "Vendor assignment confirmation email sent successfully to vendor: "
+                                + assignedVendor.getVendorEmail());
+            } else {
+                System.out.println(
+                        "Failed to send vendor assignment confirmation email to vendor: "
+                                + assignedVendor.getVendorEmail());
+            }
         } else {
-            System.out.println("Failed to send vendor assignment confirmation email to: " + booking.getEmail());
+            System.out.println("[WARNING] sendVendorAssignmentEmail called but vendor email is null/empty");
         }
     }
 
@@ -952,11 +963,7 @@ public class WtlAdminController {
                         ", CompanyName=" + assignedVendor.getVendorCompanyName() +
                         ", Email=" + assignedVendor.getVendorEmail());
 
-                // Send confirmation email to the user
-                System.out.println("[DEBUG] Sending user confirmation email to: " + updatedBooking.getEmail());
-                sendVendorAssignmentEmail(updatedBooking, assignedVendor);
-
-                // Send assignment notification email to the vendor
+                // Send assignment notification email only to the vendor
                 if (assignedVendor.getVendorEmail() != null && !assignedVendor.getVendorEmail().trim().isEmpty()) {
                     System.out.println(
                             "[DEBUG] Sending vendor notification email to: " + assignedVendor.getVendorEmail());
