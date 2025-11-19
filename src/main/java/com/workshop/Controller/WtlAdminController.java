@@ -272,6 +272,23 @@ public class WtlAdminController {
         }
     }
 
+    @PutMapping("/updateBooking/{id}")
+    public ResponseEntity<BookingDTO> updateBooking(
+            @PathVariable int id,
+            @RequestBody BookingDTO bookingDTO) {
+
+        try {
+            BookingDTO updatedBooking = bookingService.updateBooking(id, bookingDTO);
+            if (updatedBooking != null) {
+                return ResponseEntity.ok(updatedBooking);
+            } else {
+                return ResponseEntity.notFound().build();
+            }
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
+    }
+
     @PutMapping("/{id}/status")
     public ResponseEntity<Booking> changeStatus(
             @PathVariable int id,
