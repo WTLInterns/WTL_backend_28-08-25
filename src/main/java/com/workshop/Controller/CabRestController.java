@@ -1156,6 +1156,7 @@ public class CabRestController {
 
         try {
             int calculatedDistance = 0;
+            int responseDistance = 0;
 
             if (distance == null || distance.isEmpty() || distance.equals("0") || distance.equals("-1")) {
                 calculatedDistance = getDistanceFromGoogleMaps(pickupLocation, dropLocation);
@@ -1163,6 +1164,10 @@ public class CabRestController {
                 String numericString = distance.replaceAll("[^0-9.]", "");
                 calculatedDistance = (int) Double.parseDouble(numericString);
             }
+
+            // By default, use the raw calculated distance for the response.
+            // For round trips we will override this later with the chargeable km.
+            responseDistance = calculatedDistance;
 
             List<Trip> tripinfo = new ArrayList<>();
             int days = 0;
@@ -1259,13 +1264,17 @@ public class CabRestController {
                 LocalDate localDate2 = LocalDate.parse(returndate, DateTimeFormatter.ISO_DATE);
                 days = (int) ChronoUnit.DAYS.between(localDate1, localDate2) + 1;
 
-                if (distance == null || distance.isEmpty() || distance.equals("0") || distance.equals("-1")) {
-                    calculatedDistance = calculatedDistance * 2;
-                }
+                // For round trips, base calculation is: actual one-way km * 2 (go + return)
+                int roundTripKm = calculatedDistance * 2;
 
                 int perKm = 300;
                 int baseKm = perKm * days;
-                int averageKm = calculatedDistance;
+
+                // Chargeable km is the higher of actual round-trip distance and base km
+                int chargeableKm = Math.max(roundTripKm, baseKm);
+
+                // Use this value for distance sent back to frontend as well
+                responseDistance = chargeableKm;
 
                 // Use full pickup and drop locations so TripService can extract City + State
                 // This matches how one-way Excel routes are keyed and allows round-trip Excel
@@ -1277,47 +1286,12 @@ public class CabRestController {
                 }
 
                 for (roundTrip t : roundTrips) {
-                    int hatchbackPrice;
-                    if (averageKm > baseKm) {
-                        hatchbackPrice = averageKm * t.getHatchback();
-                    } else {
-                        hatchbackPrice = baseKm * t.getHatchback();
-                    }
-
-                    int sedanPrice;
-                    if (averageKm > baseKm) {
-                        sedanPrice = averageKm * t.getSedan();
-                    } else {
-                        sedanPrice = baseKm * t.getSedan();
-                    }
-
-                    int sedanPremiumPrice;
-                    if (averageKm > baseKm) {
-                        sedanPremiumPrice = averageKm * t.getSedanpremium();
-                    } else {
-                        sedanPremiumPrice = baseKm * t.getSedanpremium();
-                    }
-
-                    int suvPrice;
-                    if (averageKm > baseKm) {
-                        suvPrice = averageKm * t.getSuv();
-                    } else {
-                        suvPrice = baseKm * t.getSuv();
-                    }
-
-                    int suvPlusPrice;
-                    if (averageKm > baseKm) {
-                        suvPlusPrice = averageKm * t.getSuvplus();
-                    } else {
-                        suvPlusPrice = baseKm * t.getSuvplus();
-                    }
-
-                    int ertigaPrice;
-                    if (averageKm > baseKm) {
-                        ertigaPrice = averageKm * t.getErtiga();
-                    } else {
-                        ertigaPrice = baseKm * t.getErtiga();
-                    }
+                    int hatchbackPrice = chargeableKm * t.getHatchback();
+                    int sedanPrice = chargeableKm * t.getSedan();
+                    int sedanPremiumPrice = chargeableKm * t.getSedanpremium();
+                    int suvPrice = chargeableKm * t.getSuv();
+                    int suvPlusPrice = chargeableKm * t.getSuvplus();
+                    int ertigaPrice = chargeableKm * t.getErtiga();
 
                     t.setHatchback(hatchbackPrice);
                     t.setSedan(sedanPrice);
@@ -1552,7 +1526,7 @@ public class CabRestController {
             response.put("date", date);
             response.put("returndate", returndate);
             response.put("time", time);
-            response.put("distance", calculatedDistance);
+            response.put("distance", responseDistance);
             response.put("cabinfo", cabs);
             response.put("tripinfo", tripinfo);
             response.put("days", days);
